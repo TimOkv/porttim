@@ -17,6 +17,7 @@ import {
   studio,
 } from "@/data/projects";
 import { savePoster } from "./poster";
+import { useBriefActions } from "./brief-actions";
 import s from "./lab.module.css";
 
 const t = showcase.lab;
@@ -422,6 +423,7 @@ export function Laboratory({
   mode: number;
   select: (index: number) => void;
 }) {
+  const brief = useBriefActions("lab");
   return (
     <section className={s.lab} id="lab" data-interactive>
       <div className={s.top}>
@@ -439,6 +441,7 @@ export function Laboratory({
           <Demo />
         </div>
       ))}
+      {brief}
     </section>
   );
 }

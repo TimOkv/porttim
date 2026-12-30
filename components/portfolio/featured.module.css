@@ -141,14 +141,29 @@
   background: #fff;
   isolation: isolate;
 }
+.browser {
+  --bar-height: clamp(28px, 2.6vw, 38px);
+}
 .browserBar {
   display: flex;
   align-items: center;
-  height: 8%;
+  height: var(--bar-height);
   background: #f5f4fc;
   padding-inline: 2.5%;
   gap: 5px;
   border-bottom: 1px solid #e6e3f2;
+}
+.browser button[aria-haspopup="dialog"] > span {
+  inset: calc(-1 * var(--bar-height)) 4px auto auto;
+  width: var(--bar-height);
+  height: var(--bar-height);
+  color: #211949;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.browser button[aria-haspopup="dialog"]:is(:hover, :focus-visible) > span {
+  color: #522dda;
 }
 .browserBar i {
   height: 20%;

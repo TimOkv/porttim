@@ -1,0 +1,65 @@
+.return {
+  display: flex;
+  align-items: center;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  padding-top: clamp(16px, 2.4vw, 36px);
+  border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  margin-top: clamp(22px, 3vw, 48px);
+  container-type: inline-size;
+}
+.return div {
+  display: grid;
+  min-width: 0;
+  flex: 1 0 180px;
+  gap: 3px;
+  margin-right: auto;
+}
+.return span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 650;
+}
+.return strong {
+  font-size: clamp(18px, 2.5cqw, 26px);
+  letter-spacing: -0.03em;
+  line-height: 1.26;
+  text-wrap: balance;
+}
+.return a {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.return a:first-of-type:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.return a[target] {
+  background: var(--lime);
+  color: var(--ink);
+  padding: 12px 18px;
+  border-radius: 8px;
+  justify-content: space-between;
+}
+.return a[target]:hover {
+  background: #ddffb7;
+}
+.return a[target]:focus-visible {
+  outline-color: currentColor;
+  box-shadow: 0 0 0 3px var(--paper);
+}
+@container (max-width:660px) {
+  .return div {
+    flex-basis: 100%;
+  }
+}
+@container (max-width:435px) {
+  .return a[target] {
+    width: 100%;
+  }
+}

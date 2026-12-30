@@ -1,8 +1,9 @@
-import { useReducer } from "react";
-import { RotateCcw, Send, Check } from "lucide-react";
-import { buildTelegramLink } from "@/lib/telegram";
+import { useReducer, useState } from "react";
+import { RotateCcw, Send, Check, MessageSquareMore } from "lucide-react";
+import { briefLink, useBriefActions } from "./brief-actions";
 import { studio } from "@/data/projects";
 import { useFlow } from "./flow";
+import { useMotionPreference } from "./use-motion-preference";
 import s from "./crm.module.css";
 
 const t = studio.crm;
@@ -47,6 +48,44 @@ export function processMessage(
   }
 }
 
+// The receipt remains the accessible source of truth throughout the animation.
+function DealMerge({ sent }: { sent: number }) {
+  const [finished, finish] = useState(false);
+  const reduced = useMotionPreference();
+  if (finished || reduced) return null;
+  return (
+    <div
+      className={s.merge}
+      aria-hidden="true"
+      data-deal-merge
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) finish(true);
+      }}
+    >
+      <div className={s.messages}>
+        {[t.merge.first, t.merge.retry].map((label) => (
+          <div className={s.bubble} key={label}>
+            <MessageSquareMore />
+            <span>{label}</span>
+          </div>
+        ))}
+        <span className={s.plus}>+</span>
+        <svg className={s.join} viewBox="0 0 160 100" fill="currentColor">
+          <path d="M0 0Q80 82 160 0V100Q80 18 0 100Z" />
+        </svg>
+      </div>
+      <div className={s.dealCard}>
+        <small>{t.ticket}</small>
+        <strong>{t.merge.result}</strong>
+        <div>
+          {t.fields[0]} · {sent}
+          <b>{t.stamp[3]}</b>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Crm() {
   const [state, dispatch] = useReducer(processMessage, initial);
   const { phase, sent, topic, online } = state;
@@ -54,7 +93,8 @@ export function Crm() {
   const confirmed = phase === "confirmed";
   const deal = phase === "created" || confirmed;
   const flow = useFlow("bot-crm");
-  const link = buildTelegramLink("Здравствуйте! " + studio.picker.needs[1][4]);
+  const brief = useBriefActions("bot-crm");
+  const link = briefLink(1);
   const message = pending
     ? t.queue
     : !online && !deal
@@ -141,6 +181,7 @@ export function Crm() {
               )}
             </div>
             <div className={s.till}>
+              {deal && sent > 1 && <DealMerge key={sent} sent={sent} />}
               <div className={s.device} aria-hidden="true">
                 <i />
                 <span />
@@ -206,7 +247,7 @@ export function Crm() {
                 <Check size={18} />
               </button>
             )}
-            {confirmed && link && (
+            {confirmed && link && !brief && (
               <a
                 href={link}
                 className={s.confirm}
@@ -229,6 +270,7 @@ export function Crm() {
             <p>{t.safe}</p>
           </noscript>
         </div>
+        {brief}
       </div>
     </article>
   );

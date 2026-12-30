@@ -7,7 +7,7 @@ import {
   Inbox,
   RotateCcw,
 } from "lucide-react";
-import { buildTelegramLink } from "@/lib/telegram";
+import { briefLink, useBriefActions } from "./brief-actions";
 import { studio } from "@/data/projects";
 import { useFlow } from "./flow";
 import s from "./support.module.css";
@@ -59,9 +59,8 @@ export function Support({
   const list = all.filter(
     (m) => (period === 1 || !m.past) && (!filter || m.stage === filter - 1),
   );
-  const link = buildTelegramLink(
-    "Здравствуйте! " + studio.picker.needs[mode ? 4 : 2][4],
-  );
+  const brief = useBriefActions("support");
+  const link = briefLink(mode ? 4 : 2);
   const solved = list.filter((r) => r.stage === 2).length;
   const totals = [list.length, list.length - solved, solved];
   function change() {
@@ -248,7 +247,7 @@ export function Support({
         )}
       </div>
       <div className={s.under}>
-        {link && (
+        {link && !brief && (
           <a href={link} target="_blank" rel="noopener noreferrer">
             {t.discuss}
             <ArrowUpRight size={17} />
@@ -264,6 +263,7 @@ export function Support({
           </p>
         )}
       </div>
+      {brief}
     </article>
   );
 }

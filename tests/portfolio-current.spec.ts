@@ -712,3 +712,195 @@ test("the catalog title does not cover the diagram or details", async ({
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("the enlarged screenshot stays in its own gallery and restores the original tab", async ({
+  page,
+}) => {
+  await page.goto("/#etobaza");
+  const section = page.locator("#etobaza");
+  const teacher = section.getByRole("button", {
+    name: "Преподаватель",
+    exact: true,
+  });
+  await teacher.click();
+  const opener = section.getByRole("button", {
+    name: "На весь экран · Преподаватель",
+  });
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "это база · На весь экран" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Закрыть" })).toBeFocused();
+  await expect(dialog.getByRole("img")).toHaveAttribute(
+    "src",
+    "/portfolio/work/baza-teacher.png",
+  );
+  await dialog.getByRole("button", { name: "Увеличить", exact: true }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Сбросить масштаб" }),
+  ).toHaveText("150%");
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByRole("img")).toHaveAttribute(
+    "src",
+    "/portfolio/work/baza-plan.png",
+  );
+  await expect(
+    dialog.getByRole("button", { name: "Сбросить масштаб" }),
+  ).toHaveText("100%");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(teacher).toHaveAttribute("aria-pressed", "true");
+  await expect(opener).toBeFocused();
+  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+});
+
+test("Tria and backstage enlarge their own previews", async ({ page }) => {
+  await page.goto("/");
+  for (const [id, title, next] of [
+    ["1c-portal", "Главная", "Калькулятор"],
+    ["backstage", "Ранний макет", "Логотип"],
+  ]) {
+    const opener = page
+      .locator('[id="' + id + '"]')
+      .getByRole("button", { name: "На весь экран · " + title });
+    await opener.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Следующий экран" }).click();
+    await expect(dialog.getByText(next, { exact: true })).toBeVisible();
+    if (id === "1c-portal") {
+      await expect(dialog.locator("iframe")).toHaveAttribute("sandbox", "");
+      await expect(dialog.locator("iframe")).toHaveAttribute(
+        "src",
+        "/portfolio/work/calc.html",
+      );
+    } else
+      await expect(dialog.getByRole("img")).toHaveAttribute(
+        "src",
+        "/portfolio/work/logos.webp",
+      );
+    await dialog.getByRole("button", { name: "Закрыть" }).click();
+    await expect(opener).toBeFocused();
+  }
+});
+
+test("all six demo returns keep the selected need and exactly the same draft", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#brief");
+  const picker = page.locator("#brief");
+  const choices = picker.getByRole("button");
+  const link = picker.getByRole("link", { name: /Посмотреть пример/ });
+  await expect(choices).toHaveCount(6);
+  await expect(page.locator("[data-brief-return]")).toHaveCount(0);
+  for (const choice of await choices.all()) {
+    await choice.click();
+    const expected = await picker
+      .getByRole("link", { name: /Обсудить в Telegram/ })
+      .getAttribute("href");
+    const id = (await link.getAttribute("href"))!.slice(1);
+    await link.click();
+    const demo = page.locator('[id="' + id + '"]');
+    const actions = demo.locator("[data-brief-return]");
+    await expect(actions).toContainText((await choice.innerText()).trim());
+    if (id === "support")
+      await demo
+        .getByRole("button", { name: "Показатели", exact: true })
+        .first()
+        .click();
+    await expect(
+      actions.getByRole("link", { name: /Обсудить в Telegram/ }),
+    ).toHaveAttribute("href", expected!);
+    await actions.getByRole("link", { name: "Вернуться к выбору" }).click();
+    await expect(page).toHaveURL(/#brief$/);
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(choice).toBeFocused();
+    await expect(actions).toHaveCount(0);
+  }
+});
+
+test("the receipt merges retries only after a deal exists", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#bot-crm");
+  const demo = page.locator("#bot-crm");
+  const merge = demo.locator("[data-deal-merge]");
+  const send = (name: string) => demo.getByRole("button", { name }).click();
+  await demo.getByRole("switch").click();
+  await send("Отправить заявку");
+  await send("Отправить ещё раз");
+  await expect(merge).toHaveCount(0);
+  await demo.getByRole("switch").click();
+  await expect(merge).toContainText("1 сделка");
+  await expect(merge).toContainText("Без дублей");
+  await send("Начать заново");
+  await expect(merge).toHaveCount(0);
+  await send("Отправить заявку");
+  await expect(merge).toHaveCount(0);
+  await send("Отправить ещё раз");
+  await expect(merge).toBeVisible();
+  await expect(merge).toHaveCount(0);
+  await expect(demo).toContainText(/Отправок\s*2\s*В очереди\s*0\s*Сделок\s*1/);
+});
+
+test("the bridge lights up only on its first appearance", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const scene = page.locator("#contact [data-wave]");
+  await expect(scene).toHaveAttribute("data-wave", "waiting");
+  await scene.scrollIntoViewIfNeeded();
+  await expect(scene).toHaveAttribute("data-wave", "running");
+  await expect(scene).toHaveAttribute("data-wave", "lit");
+  await page.locator("#top").scrollIntoViewIfNeeded();
+  await scene.scrollIntoViewIfNeeded();
+  await expect(scene).toHaveAttribute("data-wave", "lit");
+});
+
+test("reduced motion keeps the receipt, bridge and viewer static", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#bot-crm");
+  const demo = page.locator("#bot-crm");
+  await demo.getByRole("button", { name: "Отправить заявку" }).click();
+  await demo.getByRole("button", { name: "Отправить ещё раз" }).click();
+  await expect(demo.locator("[data-deal-merge]")).toHaveCount(0);
+  await expect(demo).toContainText("Без дублей");
+  await page.locator("#contact").scrollIntoViewIfNeeded();
+  await expect(page.locator("#contact [data-wave]")).toHaveCount(0);
+  const opener = page.getByRole("button", {
+    name: "На весь экран · Компьютер",
+  });
+  await opener.click();
+  const dialog = page.getByRole("dialog");
+  expect(
+    await dialog.evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+});
+
+test("resetting a tall screen returns to the top without moving the thumbnail", async ({
+  page,
+}) => {
+  await page.goto("/#backstage");
+  const thumb = page.getByRole("region", { name: "Ранний макет" });
+  await thumb.scrollIntoViewIfNeeded();
+  await thumb.evaluate((el) => {
+    el.scrollTop = 90;
+  });
+  const before = await thumb.evaluate((el) => el.scrollTop);
+  expect(before).toBeGreaterThan(0);
+  await thumb.getByRole("button").press("Enter");
+  const dialog = page.getByRole("dialog");
+  const viewport = dialog.getByRole("region");
+  await expect
+    .poll(() => viewport.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  await page.keyboard.press("=");
+  await page.keyboard.press("0");
+  await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(await thumb.evaluate((el) => el.scrollTop)).toBe(before);
+});

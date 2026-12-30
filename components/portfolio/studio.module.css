@@ -148,14 +148,15 @@ section.backstage {
   transform: rotate(3deg);
   --spread: 0;
 }
-.art > img {
+.art > button {
   width: 100%;
   height: auto;
   position: absolute;
   top: 0;
   left: 0;
 }
-.art > img[src*="logos"] {
+.art[data-view="1"] > button,
+.art[data-view="1"] > button img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -271,8 +272,17 @@ footer.landscape[data-night="true"] {
 footer.landscape[data-night="true"]:before {
   opacity: 0.12;
 }
-.landscape h2 {
-  margin-bottom: 2vw;
+.riverside {
+  display: grid;
+  grid-template-columns: 41fr 59fr;
+  align-items: center;
+  gap: 4%;
+  margin: clamp(36px, 4vw, 78px) auto;
+}
+.landscape .riverside h2 {
+  margin: 0;
+  font-size: min(7.05vw, 128px);
+  text-wrap: balance;
 }
 .landscape small {
   font-size: 11px;
@@ -280,27 +290,6 @@ footer.landscape[data-night="true"]:before {
 }
 .landscape time {
   font-weight: 700;
-}
-.bridge {
-  width: 100%;
-  display: block;
-  margin: 0 auto 2vw;
-}
-.sky {
-  animation: drift 6s ease-in-out infinite alternate;
-}
-.light {
-  animation: cross 18s linear infinite;
-}
-@keyframes drift {
-  to {
-    translate: 0 -6px;
-  }
-}
-@keyframes cross {
-  to {
-    stroke-dashoffset: -1212;
-  }
 }
 .landscape [id="messengers"] {
   border-color: #8888;
@@ -350,10 +339,12 @@ footer.landscape[data-night="true"]:before {
   .pickerBody {
     gap: 24px;
   }
-  .bridge {
-    width: 130%;
-    max-width: none;
-    margin: 34px -15% 16px;
+  .riverside {
+    grid-template-columns: 1fr;
+    gap: clamp(28px, 7vw, 54px);
+  }
+  .landscape .riverside h2 {
+    font-size: 11.8vw;
   }
 }
 @media (max-width: 380px) {

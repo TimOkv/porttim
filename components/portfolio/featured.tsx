@@ -1,6 +1,7 @@
 import { useMotionPreference } from "./use-motion-preference";
 import { useState, useEffect, type ReactNode } from "react";
-import Image from "next/image";
+import { ScreenPreview } from "./screen-preview";
+import { useBriefActions } from "./brief-actions";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -95,15 +96,6 @@ function Baza({ children }: { children: ReactNode }) {
   const [choice, choose] = useState<number>();
   const [saved, save] = useState<number>();
   const [playing, play] = useState(false);
-  const pictures = [
-    "baza",
-    "baza-mobile",
-    "",
-    "baza-student",
-    "baza-teacher",
-    "baza-plan",
-    "baza-notebook",
-  ];
   const modes = [...t.modes, ...e.gallery];
   useEffect(() => {
     if (!playing || flow.active) return;
@@ -198,12 +190,10 @@ function Baza({ children }: { children: ReactNode }) {
                 aria-label={t.alt[1]}
                 tabIndex={0}
               >
-                <Image
-                  src="/portfolio/work/baza-mobile.png"
-                  width={360}
-                  height={1777}
-                  alt={t.alt[1]}
-                  unoptimized
+                <ScreenPreview
+                  album="baza"
+                  index={1}
+                  stop={() => play(false)}
                 />
               </div>
             ) : (
@@ -219,12 +209,10 @@ function Baza({ children }: { children: ReactNode }) {
                   <i />
                   <span>{new URL(baza.url!).hostname}</span>
                 </div>
-                <Image
-                  src={"/portfolio/work/" + pictures[mode] + ".png"}
-                  width={1280}
-                  height={948}
-                  alt={mode === 0 ? t.alt[0] : t.title + " · " + modes[mode]}
-                  unoptimized
+                <ScreenPreview
+                  album="baza"
+                  index={mode === 0 ? 0 : mode - 1}
+                  stop={() => play(false)}
                 />
               </div>
             )}
@@ -297,16 +285,7 @@ function Tria() {
       </div>
       <div className={s.pageFrame}>
         {step === 0 ? (
-          <iframe
-            key={view}
-            loading="lazy"
-            inert
-            title={t.alt + " · " + t.modes[view]}
-            sandbox=""
-            src={
-              view ? "/portfolio/work/calc.html" : "/portfolio/work/tria.html"
-            }
-          />
+          <ScreenPreview key={view} album="tria" index={view} />
         ) : (
           <div className={s.calc}>
             <small>{t.hint}</small>
@@ -423,6 +402,7 @@ function PairItem({
   children: ReactNode;
 }) {
   const portal = project === tria;
+  const brief = useBriefActions("1c-portal");
   const flow = useFlow(portal ? "1c-portal" : "school-assistant");
   const t = portal ? text.tria : text.assistant;
   return (
@@ -441,6 +421,7 @@ function PairItem({
       <div className={s.pairStage} hidden={flow.active}>
         {portal ? <Tria /> : <SchoolChat />}
       </div>
+      {portal && brief}
     </article>
   );
 }

@@ -1,0 +1,115 @@
+.scene {
+  position: relative;
+  container-type: inline-size;
+  --bulb: #de5021;
+  --trail: #f8591f;
+  --steel: #465361;
+}
+.scene[data-night="true"] {
+  --bulb: #ffe797;
+  --trail: var(--lime);
+  --steel: #a6b3c5;
+}
+.scene svg {
+  display: block;
+  width: 100%;
+  color: var(--steel);
+}
+.city {
+  position: absolute;
+  inset: 3% 6.7% auto;
+  display: flex;
+  font: 700 14cqw/1.26 var(--display);
+  text-align: center;
+}
+.city span {
+  position: relative;
+  flex: 1;
+  overflow: clip;
+}
+.city i,
+.beam {
+  display: none;
+}
+.bulb {
+  color: var(--bulb);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene[data-wave="waiting"] :is(.bulb, .city) {
+    opacity: 0;
+  }
+  .scene[data-wave="running"] .city span {
+    color: transparent;
+  }
+  .scene[data-wave="running"] .city i {
+    position: absolute;
+    inset: 0;
+    display: block;
+    font-style: normal;
+    color: var(--steel);
+    clip-path: inset(0 0 74.7% 0);
+    --from: 102%;
+    animation: illuminate 340ms var(--delay) both;
+  }
+  .city i::before {
+    display: block;
+    content: attr(data-letter);
+    animation: assemble 900ms calc(var(--delay) - 320ms)
+      cubic-bezier(0.15, 0.83, 0.26, 1) both;
+  }
+  .scene[data-wave="running"] .city i:nth-child(2) {
+    clip-path: inset(25% 0 49.7% 0);
+    --from: -155%;
+  }
+  .scene[data-wave="running"] .city i:nth-child(3) {
+    clip-path: inset(50% 0 24.7% 0);
+    --from: 205%;
+  }
+  .scene[data-wave="running"] .city i:nth-child(4) {
+    clip-path: inset(75% 0 0 0);
+    --from: -250%;
+  }
+  .scene[data-wave="running"] .bulb {
+    animation: ignite 370ms var(--delay) backwards;
+  }
+  .scene[data-wave="running"] .beam {
+    display: block;
+    color: var(--trail);
+    animation: cross 3s linear both;
+  }
+}
+@keyframes assemble {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+@keyframes illuminate {
+  from {
+    opacity: 0.46;
+  }
+  to {
+    color: var(--ink);
+  }
+}
+.scene[data-night="true"] .city {
+  --ink: #f4f3ea;
+}
+@keyframes ignite {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cross {
+  0% {
+    transform: translateX(0);
+  }
+  80% {
+    transform: translateX(1200px);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translateX(1200px);
+    opacity: 0;
+  }
+}

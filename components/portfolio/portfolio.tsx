@@ -28,6 +28,7 @@ import { Artwork } from "./motion-details";
 import { Laboratory } from "./lab";
 import { LocalMetrics } from "./metrics";
 import { Support } from "./support";
+import { BriefProvider } from "./brief-actions";
 import { Contact, Photo, BehindScenes, Intro, Picker } from "./studio";
 import styles from "./portfolio.module.css";
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -570,7 +571,9 @@ function PortfolioContent() {
 export function Portfolio() {
   return (
     <MotionConfig reducedMotion="user">
-      <PortfolioContent />
+      <BriefProvider>
+        <PortfolioContent />
+      </BriefProvider>
     </MotionConfig>
   );
 }

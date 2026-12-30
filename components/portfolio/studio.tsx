@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { memo, useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -17,8 +17,11 @@ import {
   copy,
   portfolioCopy,
 } from "@/data/projects";
-import { buildTelegramLink, getContactLink } from "@/lib/telegram";
+import { getContactLink } from "@/lib/telegram";
+import { briefLink, useVisitBrief } from "./brief-actions";
 import { Cover } from "./lab";
+import { Bridge } from "./bridge";
+import { ScreenPreview } from "./screen-preview";
 import s from "./studio.module.css";
 import layout from "./portfolio.module.css";
 
@@ -144,16 +147,10 @@ export function BehindScenes() {
           ) : view === 2 ? (
             <Cover />
           ) : (
-            <Image
-              alt={t.modes[view]}
-              src={
-                view === 0
-                  ? "/portfolio/work/early.webp"
-                  : "/portfolio/work/logos.webp"
-              }
-              width={view === 0 ? 1440 : 1000}
-              height={view === 0 ? 4077 : 1040}
-              unoptimized
+            <ScreenPreview
+              album="backstage"
+              index={view}
+              stop={() => play(false)}
             />
           )}
         </div>
@@ -180,15 +177,23 @@ export function BehindScenes() {
 export function Picker({ prepare }: { prepare: (index: number) => void }) {
   const t = studio.picker;
   const [pick, set] = useState(0);
-  const [, name, plan, target, draft] = t.needs[pick];
-  const url = buildTelegramLink("Здравствуйте! " + draft);
+  const visit = useVisitBrief();
+  const [, name, plan, target] = t.needs[pick];
+  const url = briefLink(pick);
   return (
     <section id="brief" className={s.brief} data-interactive>
       <h2>{t.title}</h2>
       <div className={s.pickerBody}>
         <div className={s.needs} role="group" aria-label={t.title}>
           {t.needs.map(([label], i) => (
-            <button key={i} aria-pressed={pick === i} onClick={() => set(i)}>
+            <button
+              key={i}
+              aria-pressed={pick === i}
+              onClick={() => {
+                visit(null);
+                set(i);
+              }}
+            >
               {label}
               <ArrowRight size={22} />
             </button>
@@ -201,7 +206,15 @@ export function Picker({ prepare }: { prepare: (index: number) => void }) {
           </div>
           <a
             href={"#" + target}
-            onClick={() => {
+            onClick={(event) => {
+              if (
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+                return;
+              visit(pick);
               prepare(pick);
               document
                 .getElementById(target)
@@ -223,85 +236,6 @@ export function Picker({ prepare }: { prepare: (index: number) => void }) {
     </section>
   );
 }
-
-const Bridge = memo(function Bridge({ night }: { night: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 1200 140"
-      aria-hidden="true"
-      className={s.bridge}
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <g strokeWidth="1.5">
-        <path d="M0 104H1200M0 109H1200M24 96H1176M106 113V99m967 0v14" />
-        <path d="M240 132V13h6v119m705 0V13h6v119" strokeWidth="3" />
-        <path
-          d="M3 104 243 19 473 103M721 103 954 19 1196 104"
-          strokeWidth="2"
-        />
-        {[243, 954].map((x, i) => (
-          <g key={x}>
-            {Array.from({ length: 10 }, (_, k) => (
-              <path
-                key={k}
-                d={
-                  "M" +
-                  (x - 226 + k * 21) +
-                  " 103 L" +
-                  x +
-                  " " +
-                  (22 + 5 * k) +
-                  " L" +
-                  (x + 226 - 21 * k) +
-                  " 103"
-                }
-              />
-            ))}
-            <path d={"M" + (x - 6) + " 127h12v10h-12z"} fill="currentColor" />
-            <circle
-              cx={x}
-              cy={8}
-              r={2.6}
-              fill={i ? "#f67455" : "currentColor"}
-              stroke="none"
-            />
-          </g>
-        ))}
-        <path
-          d="M11 132h180m74 1h151m6-4h110m52 4h179m10-4h104m130 4h186M281 119h44m93 1h178m25 0h98M810 122h58m-541 14h37m166 0h15m131-10h64m86 9h43M457 105v20m286-20v20"
-          opacity=".58"
-        />
-        <path d="M243 96H5m490 0h201m278 0h206" strokeWidth="2" />
-        {Array.from({ length: 46 }, (_, i) => (
-          <path key={i} d={"M" + (38 + 25 * i) + " 96v8"} />
-        ))}
-      </g>
-      <g className={s.sky} fill={night ? "#c5ff87" : "#ef6734"} stroke="none">
-        {night ? (
-          <path d="M606 13a34 34 0 1 0 27 50 36 36 0 0 1-27-50" />
-        ) : (
-          <circle cx="600" cy="51" r="31" />
-        )}
-      </g>
-      {night && (
-        <path
-          d="M527 33h12m-6-6v12m125-16h10m-5-5v10m8 42h6m-3-3v6M498 65h6m-3-3v6"
-          strokeWidth="2"
-        />
-      )}
-      <path
-        className={s.light}
-        d="M4 100h1192"
-        strokeWidth="4"
-        strokeDasharray="12 1200"
-        stroke={night ? "#ffd789" : "#ed642f"}
-      />
-    </svg>
-  );
-});
 
 export function Contact() {
   const [time, set] = useState("");
@@ -348,12 +282,14 @@ export function Contact() {
           <ArrowUp size={18} />
         </a>
       </div>
-      <h2>
-        {showcase.contact[0]}
-        <br />
-        {showcase.contact[1]}
-      </h2>
-      <Bridge night={night} />
+      <div className={s.riverside}>
+        <h2>
+          {showcase.contact[0]}
+          <br />
+          {showcase.contact[1]}
+        </h2>
+        <Bridge night={night} />
+      </div>
       <div id="messengers" className={layout.messengers}>
         <p>{copy.contactSection.description}</p>
         {tg && (
