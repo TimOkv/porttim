@@ -1,6 +1,6 @@
 import { useMotionPreference } from "./use-motion-preference";
 import Image from "next/image";
-import { useState, useRef, type CSSProperties } from "react";
+import { useEffect, useState, useRef, type CSSProperties } from "react";
 import {
   ArrowRight,
   Layers,
@@ -110,19 +110,48 @@ function TypeDemo() {
   const [effect, setEffect] = useState(0);
   const [speed, change] = useState(2);
   const [paused, pause] = useState(false);
-  const [cursor, locate] = useState<number | null>(null);
   const reduced = useMotionPreference();
   const chars = Array.from(word.trim() || t.defaultWord);
+  useEffect(() => {
+    const text = line.current;
+    const area = text?.parentElement;
+    if (!text || !area || reduced || paused) return;
+    const cells = Array.from(text.querySelectorAll("span"));
+    let frame: number | null = null;
+    let x = 0;
+    function lift() {
+      frame = null;
+      // Measure the glyph cells together, before changing any transforms.
+      const bounds = cells.map((cell) => cell.getBoundingClientRect());
+      bounds.forEach(({ left, width }, i) => {
+        const distance = (x - left) / Math.max(width, 1) - 0.5;
+        const amount = -0.38 * Math.exp(-(distance ** 2));
+        cells[i].style.translate =
+          Math.abs(distance) < 3 ? `0 ${amount}em` : "";
+      });
+    }
+    function move(event: PointerEvent) {
+      x = event.clientX;
+      frame ??= requestAnimationFrame(lift);
+    }
+    function clear() {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      for (const cell of cells) cell.style.removeProperty("translate");
+    }
+    area.addEventListener("pointermove", move, { passive: true });
+    area.addEventListener("pointerleave", clear);
+    area.addEventListener("pointercancel", clear);
+    return () => {
+      clear();
+      area.removeEventListener("pointermove", move);
+      area.removeEventListener("pointerleave", clear);
+      area.removeEventListener("pointercancel", clear);
+    };
+  }, [word, reduced, paused]);
   return (
     <div className={s.experiment}>
-      <div
-        className={s.typography}
-        onPointerMove={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          locate(((event.clientX - rect.x) / rect.width) * chars.length - 0.5);
-        }}
-        onPointerLeave={() => locate(null)}
-      >
+      <div className={s.typography}>
         <div
           className={s.typeLine}
           ref={line}
@@ -132,15 +161,7 @@ function TypeDemo() {
           }}
         >
           {chars.map((char, i) => (
-            <span
-              key={i}
-              style={{
-                translate:
-                  cursor === null || reduced
-                    ? "none"
-                    : "0 " + -0.38 * Math.exp(-((i - cursor) ** 2)) + "em",
-              }}
-            >
+            <span key={i}>
               <b
                 className={[s.wave, s.bounce, s.slant][effect]}
                 style={{

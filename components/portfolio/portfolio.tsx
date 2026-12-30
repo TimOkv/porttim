@@ -28,14 +28,7 @@ import { Artwork } from "./motion-details";
 import { Laboratory } from "./lab";
 import { LocalMetrics } from "./metrics";
 import { Support } from "./support";
-import {
-  Contact,
-  Photo,
-  BehindScenes,
-  Intro,
-  Picker,
-  ProjectCursor,
-} from "./studio";
+import { Contact, Photo, BehindScenes, Intro, Picker } from "./studio";
 import styles from "./portfolio.module.css";
 const ease = [0.22, 1, 0.36, 1] as const;
 function SiteHeader() {
@@ -75,7 +68,18 @@ function SiteHeader() {
     };
   }, [menuOpen]);
   return (
-    <header className={styles.header} ref={header} data-reveal>
+    <header
+      className={styles.header}
+      ref={header}
+      data-reveal
+      onBlur={(event) => {
+        if (
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          setMenuOpen(false);
+      }}
+    >
       <a
         href="#top"
         className={styles.brand}
@@ -86,8 +90,8 @@ function SiteHeader() {
           wasHeld.current = false;
           hold.current = setTimeout(() => {
             wasHeld.current = true;
+            setMenuOpen(false);
             location.hash = "lab";
-            document.getElementById("lab")?.scrollIntoView();
           }, 750);
         }}
         onPointerCancel={clearHold}
@@ -97,6 +101,7 @@ function SiteHeader() {
           if (hold.current || wasHeld.current) e.preventDefault();
         }}
         onClick={(e) => {
+          setMenuOpen(false);
           if (wasHeld.current && e.detail !== 0) e.preventDefault();
           wasHeld.current = false;
         }}
@@ -142,7 +147,11 @@ function SiteHeader() {
           </a>
         ))}
       </nav>
-      <a href="#messengers" className={styles.headerContact}>
+      <a
+        href="#messengers"
+        className={styles.headerContact}
+        onClick={() => setMenuOpen(false)}
+      >
         {text.contactShort}
         <ArrowUpRight size={20} aria-hidden="true" />
       </a>
@@ -553,7 +562,6 @@ function PortfolioContent() {
         <Picker prepare={prepare} />
         <Contact />
       </main>
-      <ProjectCursor />
       <LocalMetrics />
     </div>
   );

@@ -52,7 +52,7 @@
   position: absolute;
   inset: 0;
   background: var(--silver);
-  transition: opacity 0.55s;
+  transition: opacity 0.25s;
 }
 .photo .cut img {
   object-fit: contain;
@@ -69,14 +69,11 @@
   padding: 10px 15px;
   border-radius: 22px;
 }
-.photo[aria-pressed="true"] .cut,
-.photo:focus-visible .cut {
+.photo[aria-pressed="true"] .cut {
   opacity: 0;
 }
-@media (hover: hover) {
-  .photo:hover .cut {
-    opacity: 0;
-  }
+.photo:is(:hover, :focus-visible) .rawLabel {
+  background: var(--lime);
 }
 section.backstage,
 section.brief {
@@ -165,6 +162,7 @@ section.backstage {
   background: #dadddf;
 }
 .pencil {
+  pointer-events: none;
   position: absolute;
   bottom: -6%;
   right: 10%;
@@ -372,6 +370,8 @@ footer.landscape[data-night="true"]:before {
 }
 .art[data-view="0"] {
   aspect-ratio: 2;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .art[data-view="1"] {
   aspect-ratio: 1.5;
@@ -383,59 +383,4 @@ footer.landscape[data-night="true"]:before {
   display: block;
   position: absolute;
   inset: 0;
-}
-.cursor {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 11;
-  pointer-events: none;
-  transition: transform 0.11s ease-out;
-}
-.cursor:after {
-  content: "";
-  position: absolute;
-  left: 18px;
-  top: 18px;
-  width: 13px;
-  height: 13px;
-  animation: rotateMark 4s linear infinite;
-  background: var(--lime);
-  border-radius: 1px;
-  box-shadow: 0 0 0 1px #172115;
-}
-.cursor[data-project="materials-catalog"]:after {
-  background: #d35428;
-  border-radius: 4px;
-}
-.cursor[data-project="bot-crm"]:after {
-  background: transparent;
-  border: 2px solid #bf3719;
-  border-radius: 50% 35%;
-  box-shadow: none;
-  width: 18px;
-  height: 13px;
-}
-.cursor[data-project="etobaza"]:after {
-  background: #522dda;
-  border-radius: 0 50%;
-  box-shadow: 0 0 0 1px #fff;
-}
-.cursor[data-project="1c-portal"]:after {
-  background: #f9b851;
-  border-radius: 50% 50% 0;
-}
-.cursor[data-project="school-assistant"]:after {
-  background: #17659f;
-  clip-path: polygon(0 45%, 100% 0, 68% 100%, 46% 65%);
-}
-@keyframes rotateMark {
-  to {
-    rotate: 1turn;
-  }
-}
-@media (prefers-reduced-motion: reduce), (pointer: coarse) {
-  .cursor {
-    display: none;
-  }
 }

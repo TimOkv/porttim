@@ -620,6 +620,45 @@ html:has(.document) {
     scroll-behavior: auto;
   }
 }
+/* The pointer and project mark are a single OS cursor with a shared hotspot. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .page article[id="materials-catalog"] {
+    cursor:
+      url("/portfolio/cursors/materials-catalog.svg") 2 2,
+      auto;
+  }
+  .page article[id="bot-crm"] {
+    cursor:
+      url("/portfolio/cursors/bot-crm.svg") 2 2,
+      auto;
+  }
+  .page article[id="1c-portal"] {
+    cursor:
+      url("/portfolio/cursors/1c-portal.svg") 2 2,
+      auto;
+  }
+  .page article[id="school-assistant"] {
+    cursor:
+      url("/portfolio/cursors/school-assistant.svg") 2 2,
+      auto;
+  }
+  .page article[id="etobaza"] {
+    cursor:
+      url("/portfolio/cursors/etobaza.svg") 2 2,
+      auto;
+  }
+  .page article[id="support"] {
+    cursor:
+      url("/portfolio/cursors/support.svg") 2 2,
+      auto;
+  }
+  .page article :is(a[href], button:enabled) {
+    cursor: pointer;
+  }
+  .page article :is(input, select, textarea) {
+    cursor: auto;
+  }
+}
 .page button:disabled {
   opacity: 0.42;
   cursor: default;
@@ -1155,6 +1194,9 @@ section.services {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
-.page:has(> #stats) > :not(#stats) {
-  display: none;
+.page:has(> [id="stats"]) > :not([id="stats"]) {
+  visibility: hidden;
+}
+.document:has([id="stats"]) {
+  overflow: hidden;
 }

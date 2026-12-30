@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useEffect, useState, useRef } from "react";
+import { memo, useEffect, useState, useRef } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -120,7 +120,14 @@ export function BehindScenes() {
         </button>
       </div>
       <div className={s.stage}>
-        <div className={s.art} key={view} data-view={view}>
+        <div
+          className={s.art}
+          key={view}
+          data-view={view}
+          role={view === 0 ? "region" : undefined}
+          aria-label={view === 0 ? t.modes[0] : undefined}
+          tabIndex={view === 0 ? 0 : undefined}
+        >
           {view === 3 ? (
             <video
               ref={video}
@@ -217,7 +224,7 @@ export function Picker({ prepare }: { prepare: (index: number) => void }) {
   );
 }
 
-function Bridge({ night }: { night: boolean }) {
+const Bridge = memo(function Bridge({ night }: { night: boolean }) {
   return (
     <svg
       viewBox="0 0 1200 140"
@@ -294,7 +301,7 @@ function Bridge({ night }: { night: boolean }) {
       />
     </svg>
   );
-}
+});
 
 export function Contact() {
   const [time, set] = useState("");
@@ -307,9 +314,19 @@ export function Contact() {
       second: "2-digit",
     });
     const tick = () => set(format.format(new Date()));
-    tick();
-    const handle = setInterval(tick, 1000);
-    return () => clearInterval(handle);
+    let handle: number | undefined;
+    function syncClock() {
+      window.clearInterval(handle);
+      if (document.hidden) return;
+      tick();
+      handle = window.setInterval(tick, 1000);
+    }
+    syncClock();
+    document.addEventListener("visibilitychange", syncClock);
+    return () => {
+      window.clearInterval(handle);
+      document.removeEventListener("visibilitychange", syncClock);
+    };
   }, []);
   const hour = Number(time.slice(0, 2));
   const night = !!time && (hour < 7 || hour >= 20);
@@ -362,48 +379,4 @@ export function Contact() {
       </div>
     </footer>
   );
-}
-
-// A small companion to the native pointer. Controls always keep the normal cursor.
-export function ProjectCursor() {
-  const pointer = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const media = window.matchMedia(
-      "(hover: hover) and (pointer: fine) and (prefers-reduced-motion:no-preference)",
-    );
-    const el = pointer.current!;
-    const hide = () => {
-      el.hidden = true;
-    };
-    function move(event: PointerEvent) {
-      const target = event.target;
-      const project =
-        target instanceof Element ? target.closest("article[id]") : null;
-      if (
-        !media.matches ||
-        event.pointerType !== "mouse" ||
-        !project ||
-        !(target instanceof Element) ||
-        target.closest("button,a,select,input,textarea,dialog")
-      ) {
-        hide();
-        return;
-      }
-      el.dataset.project = project.id;
-      el.style.transform =
-        "translate3d(" + event.clientX + "px," + event.clientY + "px,0)";
-      el.hidden = false;
-    }
-    document.addEventListener("pointermove", move, { passive: true });
-    document.addEventListener("pointerleave", hide);
-    window.addEventListener("scroll", hide, { passive: true });
-    window.addEventListener("blur", hide);
-    return () => {
-      document.removeEventListener("pointermove", move);
-      document.removeEventListener("pointerleave", hide);
-      window.removeEventListener("scroll", hide);
-      window.removeEventListener("blur", hide);
-    };
-  }, []);
-  return <span className={s.cursor} ref={pointer} hidden aria-hidden="true" />;
 }

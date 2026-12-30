@@ -204,6 +204,97 @@ test("mobile menu closes on Escape and after choosing a section", async ({
     .click();
   await expect(page).toHaveURL(/#projects$/);
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await page.locator('header a[href="#messengers"]').click();
+  await expect(page).toHaveURL(/#messengers$/);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the project mark is part of the cursor and never follows it in the DOM", async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#etobaza");
+  const articles = page.locator("article[id]");
+  await expect(articles).toHaveCount(6);
+  for (const article of await articles.all()) {
+    const id = await article.getAttribute("id");
+    const path = `/portfolio/cursors/${id}.svg`;
+    const icon = await request.get(path);
+    expect(icon.status()).toBe(200);
+    expect(icon.headers()["content-type"]).toContain("image/svg+xml");
+    const cursor = await article.evaluate((el) => getComputedStyle(el).cursor);
+    if (isMobile) expect(cursor).not.toContain("url(");
+    else {
+      expect(cursor).toContain(path);
+      expect(cursor).toMatch(/\) 2 2, auto$/);
+    }
+    await expect(article.locator("button:enabled").first()).toHaveCSS(
+      "cursor",
+      "pointer",
+    );
+  }
+  await page.mouse.move(30, 240);
+  await page.mouse.move(180, 300, { steps: 8 });
+  await expect(page.locator("[data-portfolio] > [data-project]")).toHaveCount(
+    0,
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("#etobaza")).toHaveCSS("cursor", "auto");
+});
+
+test("the photo toggles in both directions while hovered or focused", async ({
+  page,
+}) => {
+  await page.goto("/#about");
+  const toggle = page.getByRole("button", { name: "Сравнить с исходником" });
+  const cutout = page.locator("[data-reveal-photo]");
+  await toggle.focus();
+  await expect(cutout).toHaveCSS("opacity", "1");
+  await toggle.click();
+  await expect(cutout).toHaveCSS("opacity", "0");
+  await toggle.click();
+  await expect(cutout).toHaveCSS("opacity", "1");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  const preview = page.locator('#backstage [data-view="0"]');
+  await preview.focus();
+  await preview.press("ArrowDown");
+  await expect
+    .poll(() => preview.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+});
+
+test("type hover follows the letter under the pointer and respects pause", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#lab");
+  const lab = page.locator("#lab");
+  await lab.getByRole("button", { name: "Типографика" }).click();
+  const letters = lab.locator("span:has(> b):visible");
+  const first = letters.first();
+  await first.scrollIntoViewIfNeeded();
+  const box = await first.boundingBox();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  const offsets = () =>
+    letters.evaluateAll((els) =>
+      els.map(
+        (el) => parseFloat(getComputedStyle(el).translate.split(" ")[1]) || 0,
+      ),
+    );
+  await expect
+    .poll(async () => {
+      const y = await offsets();
+      return y[0] < 0 && y[0] === Math.min(...y);
+    })
+    .toBe(true);
+  await lab.getByRole("button", { name: "Остановить", exact: true }).click();
+  await first.hover();
+  await expect
+    .poll(async () => (await offsets()).every((y) => y === 0))
+    .toBe(true);
 });
 
 test("name keeps moving when the page is stationary", async ({ page }) => {

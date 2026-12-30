@@ -24,6 +24,7 @@ function Samples({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLCanvasElement>(null);
+  const surface = useRef<HTMLButtonElement>(null);
   const [draw, setDraw] = useState<Awaited<ReturnType<typeof makeRenderer>>>();
   const reduced = useMotionPreference();
   useEffect(() => {
@@ -53,33 +54,58 @@ function Samples({
     };
   }, []);
   useEffect(() => {
-    if (!draw) return;
+    const target = surface.current;
+    if (!draw || !target) return;
     if (reduced) {
       draw(stone);
       return;
     }
-    let frame = 0;
+    // Hover and the material reveal share one canvas and one frame clock.
+    let frame: number | null = null;
+    let pointerX: number | null = null;
     const start = performance.now();
     const tick = (now: number) => {
+      frame = null;
       const t = Math.min(1, Math.max(0, (now - start) / 650));
-      draw(stone, t);
-      if (t < 1) frame = requestAnimationFrame(tick);
+      let hover = 0;
+      if (pointerX !== null) {
+        const rect = target.getBoundingClientRect();
+        if (rect.width) hover = (2 * (pointerX - rect.left)) / rect.width - 1;
+      }
+      draw(stone, t, hover);
+      if (t < 1) schedule();
     };
-    tick(start);
-    return () => cancelAnimationFrame(frame);
+    function schedule() {
+      frame ??= requestAnimationFrame(tick);
+    }
+    function move(event: PointerEvent) {
+      if (event.pointerType !== "mouse") return;
+      pointerX = event.clientX;
+      schedule();
+    }
+    function reset() {
+      if (pointerX === null) return;
+      pointerX = null;
+      schedule();
+    }
+    schedule();
+    target.addEventListener("pointermove", move, { passive: true });
+    target.addEventListener("pointerleave", reset);
+    target.addEventListener("pointercancel", reset);
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerleave", reset);
+      target.removeEventListener("pointercancel", reset);
+    };
   }, [draw, stone, reduced]);
   return (
     <div ref={box} data-interactive>
       <button
+        ref={surface}
         className={styles.scene}
         aria-label={t.next}
         onClick={() => select((stone + 1) % 3)}
-        onPointerMove={(event) => {
-          if (reduced || event.pointerType !== "mouse") return;
-          const rect = event.currentTarget.getBoundingClientRect();
-          draw?.(stone, 1, (2 * (event.clientX - rect.left)) / rect.width - 1);
-        }}
-        onPointerLeave={() => draw?.(stone)}
       >
         <canvas width="1120" height="760" ref={scene} aria-hidden="true" />
       </button>
