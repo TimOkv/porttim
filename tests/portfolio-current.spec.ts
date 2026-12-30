@@ -33,6 +33,34 @@ test("skip link bypasses header navigation", async ({ page }) => {
   ).toBeFocused();
 });
 
+test("parallel visits share a ready-to-serve portrait", async ({ request }) => {
+  test.skip(!!process.env.NEXT_PUBLIC_PORTRAIT_SRC, "Custom portrait");
+  await Promise.all(
+    Array.from({ length: 10 }, async () => {
+      const page = await request.get("/");
+      expect(page.status()).toBe(200);
+      const html = await page.text();
+      expect(html).toContain('id="bot-crm"');
+      expect(html).toContain('src="/portfolio/tim-cutout.webp"');
+      const portrait = await request.get("/portfolio/tim-cutout.webp");
+      expect(portrait.status()).toBe(200);
+      expect(portrait.headers()["content-type"]).toContain("image/webp");
+      expect((await portrait.body()).byteLength).toBeGreaterThan(0);
+    }),
+  );
+});
+
+test("a missing JS bundle never leaves the intro over the page", async ({
+  page,
+}) => {
+  await page.route("**/_next/static/**/*.js*", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator("[data-intro]")).toBeHidden();
+  await expect(page.locator("header")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#top img")).toBeVisible();
+  await expect(page.locator('#contact a[href*="t.me"]')).toBeVisible();
+});
+
 test("approved design is the homepage without prototype controls", async ({
   page,
 }) => {
@@ -66,16 +94,12 @@ test("filters retain the correct cases and can restore the entire list", async (
   page,
 }) => {
   await page.goto("/");
-  await expect(cases(page)).toHaveCount(projects.length);
+  await expect(page.getByRole("button", { name: /^О проекте ·/ })).toHaveCount(
+    4,
+  );
+  await expect(cases(page)).toHaveCount(projects.length - 4);
   for (const [label, names] of [
-    [
-      "Боты и ИИ",
-      [
-        "ИИ-агент учебных карточек",
-        "Школьный бот-помощник",
-        "Бот сбора заявок",
-      ],
-    ],
+    ["Боты и ИИ", ["ИИ-агент учебных карточек", "Бот сбора заявок"]],
     ["Автоматизация", ["Сайт → таблица", "Синхронизация сервисов"]],
   ] as const) {
     await page.getByRole("button", { name: new RegExp(`^${label}`) }).click();
@@ -89,7 +113,7 @@ test("filters retain the correct cases and can restore the entire list", async (
       ).toBeVisible();
   }
   await page.getByRole("button", { name: /^Все/ }).click();
-  await expect(cases(page)).toHaveCount(projects.length);
+  await expect(cases(page)).toHaveCount(projects.length - 4);
 });
 
 test("case details preserve the result and project-specific Telegram draft", async ({
@@ -123,7 +147,7 @@ test("dialog keeps keyboard focus inside and restores the case on Escape", async
 }) => {
   await page.goto("/");
   const trigger = page.getByRole("button", {
-    name: "Открыть кейс: Портал 1С-услуг",
+    name: "О проекте · Портал 1С-услуг",
     exact: true,
   });
   await trigger.click();
@@ -147,7 +171,7 @@ test("dialog actions remain reachable on a short screen", async ({ page }) => {
   await page.goto("/");
   await page
     .getByRole("button", {
-      name: "Открыть кейс: Школьный бот-помощник",
+      name: "О проекте · Школьный бот-помощник",
       exact: true,
     })
     .click();
@@ -194,35 +218,92 @@ test("name keeps moving when the page is stationary", async ({ page }) => {
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
-test("facts grow on scroll and settle at the factual values", async ({
+test("catalog keeps the chosen material and rounds up whole tiles", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
-  const counts = page.locator("[data-animated-count]");
-  await expect(counts).toHaveText(["0", "0", "~0"]);
-  await page.locator("[data-fact]").first().scrollIntoViewIfNeeded();
-  await expect(counts).toHaveText(["3", "14", "~1"]);
+  await page.goto("/#projects");
+  await page.getByRole("button", { name: "Графит" }).click();
+  await expect
+    .poll(() =>
+      page
+        .locator("#materials-catalog canvas")
+        .first()
+        .evaluate((element) => {
+          const canvas = element as HTMLCanvasElement;
+          const ctx = canvas.getContext("2d")!;
+          return ctx.getImageData(canvas.width / 2, canvas.height / 2, 1, 1)
+            .data[3];
+        }),
+    )
+    .toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Увеличить площадь" }).click();
+  await page.getByRole("button", { name: "Что увидит менеджер?" }).click();
+  const result = page.locator("#materials-catalog [role=status]");
+  for (const name of ["Графит", "13 м²", "37 шт."])
+    await expect(result).toContainText(name);
+  await page.getByRole("button", { name: "Вернуться в каталог" }).click();
+  await expect(page.getByRole("button", { name: "Графит" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
-test("reduced motion stops the marquee and shows final facts immediately", async ({
+test("featured websites have working local demos and public links", async ({
   page,
 }) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const baza = page.locator("#etobaza");
+  await expect(baza.getByRole("link")).toHaveAttribute(
+    "href",
+    "https://etobazaege.ru/",
+  );
+  await click("Телефон");
+  await expect(baza.getByRole("img", { name: /на телефоне/ })).toBeVisible();
+  await click("Задание");
+  await click("20%");
+  await expect(baza.getByRole("status")).toContainText("Посчитайте");
+  await click("25%");
+  await expect(baza.getByRole("status")).toContainText("Верно!");
+  await expect(
+    page
+      .locator('[id="1c-portal"]')
+      .getByRole("link", { name: "Открыть сайт" }),
+  ).toHaveAttribute("href", "https://56tria.ru/");
+  await click("Калькулятор");
+  await click("Попробовать расчёт");
+  await page.getByRole("combobox").selectOption("1");
+  await click("Построить план");
+  await click("Перейти к заявке");
+  const draft = page.locator('[id="1c-portal"] [role=status]');
+  await expect(draft).toContainText("3.0.210.8 → 3.0.211.21");
+  await expect(draft).not.toContainText("3.0.205.17");
+  await expect(draft).toContainText("никуда не отправлена");
+  await click("Что на обед?");
+  await expect(page.locator("#school-assistant")).toContainText("компот");
+});
+
+test("reduced motion stops the marquee and decorative movement", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator("[data-name-marquee]")).toHaveCSS(
     "animation-name",
     "none",
   );
-  await expect(page.locator("[data-animated-count]")).toHaveText([
-    "3",
-    "14",
-    "~1",
-  ]);
   await expect(page.locator("[data-intro]")).toHaveCount(0);
-  await page.locator("#process").scrollIntoViewIfNeeded();
   await expect(page.locator("#process h2")).toBeVisible();
-  await expect(page.locator("#process h2")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#materials-catalog h3")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await page.getByRole("button", { name: "Разобрать на слои" }).click();
+  await expect(page.getByRole("slider")).toHaveValue("100");
+  expect(errors).toEqual([]);
 });
 
 test("portfolio remains readable without JavaScript", async ({
@@ -236,18 +317,15 @@ test("portfolio remains readable without JavaScript", async ({
   const page = await context.newPage();
   await page.goto(baseURL!);
   await expect(page.locator("[data-intro]")).not.toBeVisible();
-  await expect(page.locator("[data-static-count]")).toHaveText([
-    "3",
-    "14",
-    "~1",
-  ]);
-  await expect(page.locator("[data-static-count]").first()).toBeVisible();
+  await expect(page.locator("#materials-catalog")).toContainText(
+    "Менеджеру больше не нужно",
+  );
+  await expect(page.locator("#lab")).toBeHidden();
+  await page.locator("#services summary").first().click();
+  await expect(page.locator("#services [data-service]").first()).toBeVisible();
   await expect(
-    page.getByRole("button", {
-      name: "Открыть кейс: Сайт → таблица",
-      exact: true,
-    }),
-  ).toHaveCSS("opacity", "1");
+    page.getByText("Бот сортирует заявки и собирает данные с сайта."),
+  ).toBeVisible();
   await expect(page.locator("#about h2")).toHaveCSS("transform", "none");
   await expect(
     page
@@ -259,7 +337,7 @@ test("portfolio remains readable without JavaScript", async ({
 
 test("failed portrait does not leave a broken image", async ({ page }) => {
   await page.route("**/_next/image?**", (route) => route.abort());
-  await page.route("**/portfolio/tim-cutout.png", (route) => route.abort());
+  await page.route("**/portfolio/tim-cutout.webp", (route) => route.abort());
   await page.goto("/");
   await expect(
     page.getByRole("img", { name: "Портрет — Тим Окунев" }),
@@ -269,27 +347,58 @@ test("failed portrait does not leave a broken image", async ({ page }) => {
   );
 });
 
-test("reasons animate with pointer interaction and can receive keyboard focus", async ({
-  page,
-}, testInfo) => {
+test("laboratory controls change their previews", async ({ page }) => {
   await page.goto("/");
-  const reason = page.getByRole("article", {
-    name: "Всё в одних руках",
-    exact: true,
-  });
-  await reason.scrollIntoViewIfNeeded();
-  if (testInfo.project.name === "mobile") await reason.tap();
-  else await reason.hover();
-  await expect(reason).toHaveAttribute("data-active", "true");
-  await reason.focus();
-  await expect(reason).toBeFocused();
+  const lab = page.locator("#lab");
+  const click = (name: string) =>
+    lab.getByRole("button", { name, exact: true }).click();
+  await click("Разобрать на слои");
+  await expect(lab.getByRole("slider")).toHaveValue("100");
+  await click("Собрать обратно");
+  await expect(lab.getByRole("slider")).toHaveValue("0");
+  await click("Типографика");
+  await lab.getByRole("textbox").fill("Тест");
+  await click("Прыжки");
+  await expect(lab.getByRole("button", { name: "Прыжки" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await click("Конструктор");
+  await lab.getByRole("textbox").fill("Школа");
+  await click("Абрикос");
+  await expect(lab.getByText("Школа", { exact: true })).toBeVisible();
+  await click("ИИ-карточки");
+  await click("Информатика");
+  await click("Собрать карточку");
+  await click("Проверить и передать");
+  await click("Показать ответ");
+  await expect(lab.getByRole("status")).toContainText("24 бита");
+});
+
+test("form validates a local request and shows it in the table", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Открыть кейс: Сайт → таблица" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  const submit = dialog.getByRole("button", { name: "Записать в таблицу" });
+  await dialog.getByRole("textbox").fill("  ");
+  await submit.click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByRole("textbox").fill("Нужен сайт");
+  await submit.click();
+  await expect(dialog.getByRole("table")).toContainText("Нужен сайт");
+  await dialog.getByRole("button", { name: "Другая заявка" }).click();
+  await expect(dialog.getByRole("textbox")).toBeVisible();
 });
 
 test("services include CRM and web panels without decorative numbering", async ({
   page,
 }) => {
   await page.goto("/");
-  const serviceTitles = page.locator("#services h3");
+  const serviceTitles = page.locator("#services summary h3");
   await expect(serviceTitles).toHaveText([
     "Сайты",
     "Боты",
@@ -314,7 +423,14 @@ test("layout fits phone, tablet and desktop widths", async ({
     for (const section of [
       "#top",
       "#projects",
-      "#why",
+      "#bot-crm",
+      "#etobaza",
+      "#support",
+      "#archive",
+      "#backstage",
+      "#brief",
+      "#lab",
+      "#services",
       "#process",
       "#contact",
     ]) {
@@ -377,4 +493,131 @@ test("short Telegram routes preserve their drafts", async ({ request }) => {
     expect(url.origin + url.pathname).toBe(telegram);
     expect(url.searchParams.get("text")).toBe(draft);
   }
+});
+
+test("the CRM demo queues a single request, retries and sends one confirmation", async ({
+  page,
+}) => {
+  await page.goto("/#bot-crm");
+  const crm = page.locator("#bot-crm");
+  const btn = (name: string) => crm.getByRole("button", { name, exact: true });
+  await btn("Русский язык").click();
+  const connection = crm.getByRole("switch");
+  await connection.click();
+  await btn("Отправить заявку").click();
+  await btn("Отправить ещё раз").click();
+  await expect(crm).toContainText(/В очереди\s*1\s*Сделок\s*0/);
+  await connection.click();
+  await expect(crm).toContainText(/В очереди\s*0\s*Сделок\s*1/);
+  await expect(crm).toContainText("Максим");
+  await btn("Подтвердить запись").click();
+  await btn("Отправить ещё раз").click();
+  await expect(crm).toContainText(/Сделок\s*1/);
+  await expect(crm.getByText("Вы записаны на пробное занятие!")).toHaveCount(1);
+  await btn("Как работает").click();
+  await btn("Очередь").click();
+  await expect(crm).toContainText("При обрыве связи");
+  await btn("Как выглядит").click();
+  await btn("Начать заново").click();
+  await expect(crm).toContainText(/Сделок\s*0/);
+});
+
+test("inbox and reports use the same demo records", async ({ page }) => {
+  await page.goto("/#support");
+  const desk = page.locator("#support");
+  await desk.getByRole("button", { name: /Нужен чек об оплате/ }).click();
+  await expect(desk).toContainText("Бухгалтерия");
+  await desk.getByText("Передать специалисту").click();
+  await desk.getByText("Отметить решённым").click();
+  await desk
+    .getByRole("button", { name: "Показатели", exact: true })
+    .first()
+    .click();
+  await expect(desk.getByRole("status")).toContainText(
+    /Всего\s*3\s*Открыты\s*2\s*Решены\s*1/,
+  );
+  await desk.getByLabel("Период").selectOption("1");
+  await desk.getByLabel("Фильтр по статусу").selectOption("3");
+  await expect(desk.getByRole("status")).toContainText(
+    /Всего\s*4\s*Открыты\s*0\s*Решены\s*4/,
+  );
+  await desk.getByRole("button", { name: /Нужен чек об оплате/ }).click();
+  await expect(desk.getByText("Вернуть в работу")).toBeVisible();
+});
+
+test("the picker links to a matching demo and Telegram draft", async ({
+  page,
+}) => {
+  await page.goto("/#brief");
+  const picker = page.locator("#brief");
+  const urls = new Set();
+  for (const button of await picker.getByRole("button").all()) {
+    await button.click();
+    const draft = new URL(
+      (await picker
+        .getByRole("link", { name: /Обсудить в Telegram/ })
+        .getAttribute("href"))!,
+    );
+    expect(draft.origin + draft.pathname).toBe(telegram);
+    urls.add(draft.searchParams.get("text"));
+    const anchor = await picker
+      .getByRole("link", { name: /Посмотреть пример/ })
+      .getAttribute("href");
+    await expect(page.locator('[id="' + anchor?.slice(1) + '"]')).toHaveCount(
+      1,
+    );
+  }
+  expect(urls.size).toBe(6);
+  await picker.getByText("Нужна своя CRM").click();
+  await picker.getByText("Посмотреть пример").click();
+  await expect(page.locator("#support").getByRole("combobox")).toHaveCount(2);
+});
+
+test("Orenburg time is independent of the visitor's time zone", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ timezoneId: "America/New_York" });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date("2026-03-01T22:15:12Z"));
+  await page.goto(baseURL!);
+  await expect(page.locator("footer time")).toHaveText("03:15:12");
+  await expect(page.locator("footer")).toHaveAttribute("data-night", "true");
+  await context.close();
+});
+
+test("interactive previews include the gallery, notebook and downloadable poster", async ({
+  page,
+}) => {
+  await page.goto("/#etobaza");
+  const product = page.locator("#etobaza");
+  await product.getByText("Преподаватель", { exact: true }).click();
+  await expect(
+    product.getByRole("img", { name: /Преподаватель/ }),
+  ).toBeVisible();
+  await product.getByText("Задание", { exact: true }).click();
+  await product.getByText("25%", { exact: true }).click();
+  await product.getByText("В тетрадь", { exact: false }).click();
+  await expect(product).toContainText("Ваш ответ в демо");
+  await page.getByText("Типографика", { exact: true }).click();
+  const saved = page.waitForEvent("download");
+  await page.getByText("Скачать постер").click();
+  expect((await saved).suggestedFilename()).toBe("okunev-type.png");
+});
+
+test("the catalog title does not cover the diagram or details", async ({
+  page,
+}) => {
+  await page.goto("/#materials-catalog");
+  const item = page.locator("#materials-catalog");
+  await item.getByRole("button", { name: "Как работает" }).click();
+  await item.getByRole("button", { name: "Таблица", exact: true }).click();
+  await expect(item.getByRole("status")).toContainText(
+    "Менеджеру остаётся связаться",
+  );
+  await item.getByRole("button", { name: "Как выглядит" }).click();
+  await item
+    .getByRole("button", { name: "О проекте · Каталог стройматериалов" })
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });

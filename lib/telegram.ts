@@ -28,13 +28,15 @@ export const telegramUsername = normalizeTelegramUsername(
 );
 
 /** Ссылка в ЛС Telegram с черновиком сообщения. `null`, если username не настроен. */
-function buildTelegramLink(text?: string): string | null {
+export function buildTelegramLink(text?: string): string | null {
   if (!telegramUsername) return null;
   const base = `https://t.me/${telegramUsername}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
 
-export function getContactLink(source: ContactSource = "default"): string | null {
+export function getContactLink(
+  source: ContactSource = "default",
+): string | null {
   return buildTelegramLink(contactMessages[source]);
 }
 

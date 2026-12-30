@@ -1,0 +1,63 @@
+.stats {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #161915;
+  background: #f6f7f2;
+  padding: 4vw;
+}
+.stats > div {
+  max-width: 1080px;
+  margin: auto;
+}
+.stats a {
+  border-bottom: 1px solid;
+  display: inline-block;
+  padding-bottom: 5px;
+}
+.stats h2 {
+  font: 700 clamp(38px, 5vw, 82px)/1.08 var(--display);
+  letter-spacing: -0.03em;
+  margin: 28px 0;
+}
+.stats p {
+  max-width: 44em;
+}
+.sheet {
+  overflow: auto;
+  margin-top: 22px;
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  min-width: 740px;
+  font-size: 15px;
+}
+.sheet th,
+.sheet td {
+  padding: 6px;
+  border-bottom: 1px solid #c9cbbf;
+}
+.sheet th:first-child {
+  text-align: left;
+}
+.sheet td div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.sheet button {
+  background: #e2e8de;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+  border-radius: 50%;
+}
+.sheet button:enabled:hover {
+  background: var(--lime);
+}

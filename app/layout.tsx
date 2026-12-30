@@ -19,8 +19,12 @@ export default function RootLayout({
             .reveal,.process-step{opacity:1;translate:none}
             [data-portfolio] [data-reveal], [data-portfolio] [data-mask-title]{opacity:1!important;transform:none!important}
             [data-portfolio] [data-intro]{display:none!important}
-            [data-portfolio] [data-static-count]{display:inline!important}
-            [data-portfolio] [data-animated-count]{display:none!important}
+            [data-portfolio] [data-interactive]{display:none!important}
+            [data-portfolio] [data-reveal-photo]{display:none!important}
+            [data-portfolio] #materials-catalog h3{position:relative}
+            [data-portfolio] #materials-catalog div:has(>div >h3){height:auto}
+            [data-portfolio] #materials-catalog noscript p{padding:5%}
+            [data-portfolio] #archive noscript p{padding:16px 0}
             [data-portfolio] [data-mobile-menu]{display:none!important}
             [data-portfolio] nav{display:flex!important;position:static!important;flex-wrap:wrap;padding:8px!important}
             [data-portfolio] header{flex-wrap:wrap}
